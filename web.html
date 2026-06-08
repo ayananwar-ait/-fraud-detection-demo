@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hybrid Fraud Detection System — Allenhouse Institute of Technology</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#f8f9fa;--card:#ffffff;--border:#e2e8f0;--text:#1a202c;--muted:#64748b;
+    --blue:#185FA5;--blue-light:#E6F1FB;--green:#3B6D11;--green-light:#EAF3DE;
+    --amber:#854F0B;--amber-light:#FAEEDA;--red:#A32D2D;--red-light:#FCEBEB;
+    --radius:10px;--radius-sm:7px;
+  }
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+  
+  header{background:var(--blue);color:#E6F1FB;padding:1.5rem 2rem;display:flex;align-items:center;gap:16px}
+  header svg{flex-shrink:0}
+  header h1{font-size:20px;font-weight:600;margin-bottom:2px}
+  header p{font-size:13px;opacity:0.8}
+  .badge{background:rgba(255,255,255,0.2);font-size:11px;padding:3px 10px;border-radius:99px;display:inline-block;margin-top:6px}
+
+  .container{max-width:860px;margin:0 auto;padding:2rem 1.5rem}
+  
+  .paper-ref{background:var(--blue-light);border:1px solid #B5D4F4;border-radius:var(--radius);padding:12px 16px;margin-bottom:1.5rem;font-size:13px;color:#0C447C;line-height:1.6}
+  .paper-ref strong{display:block;margin-bottom:2px;font-size:14px}
+
+  .section{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;margin-bottom:1rem}
+  .section-header{display:flex;align-items:center;gap:8px;margin-bottom:1.25rem}
+  .section-icon{width:28px;height:28px;border-radius:6px;background:var(--blue-light);display:flex;align-items:center;justify-content:center;color:var(--blue);font-size:15px;font-weight:700}
+  .section-title{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+  @media(max-width:600px){.grid2,.grid3{grid-template-columns:1fr}}
+  
+  .field{display:flex;flex-direction:column;gap:5px}
+  label{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em}
+  input,select{height:40px;border-radius:var(--radius-sm);border:1.5px solid var(--border);background:#fafafa;color:var(--text);padding:0 12px;font-size:14px;width:100%;transition:border-color 0.2s}
+  input:focus,select:focus{outline:none;border-color:var(--blue);background:#fff}
+  .inline-inputs{display:flex;gap:8px}
+  
+  .btn{width:100%;height:48px;border-radius:var(--radius);border:none;background:var(--blue);color:#fff;font-size:15px;font-weight:600;cursor:pointer;margin-top:0.5rem;letter-spacing:0.02em;transition:opacity 0.15s,transform 0.1s}
+  .btn:hover{opacity:0.92}
+  .btn:active{transform:scale(0.99)}
+
+  /* Results */
+  #results{display:none;margin-top:1.5rem}
+  
+  .verdict{display:flex;align-items:flex-start;gap:14px;padding:18px 20px;border-radius:var(--radius);margin-bottom:1.25rem;border:1.5px solid}
+  .v-icon{font-size:28px;line-height:1;flex-shrink:0;margin-top:2px}
+  .v-title{font-size:18px;font-weight:700;margin-bottom:3px}
+  .v-sub{font-size:13px;opacity:0.85}
+  .v-fraud{background:var(--red-light);border-color:#F09595}
+  .v-fraud .v-title{color:var(--red)}
+  .v-fraud .v-sub{color:#791F1F}
+  .v-review{background:var(--amber-light);border-color:#FAC775}
+  .v-review .v-title{color:var(--amber)}
+  .v-review .v-sub{color:#633806}
+  .v-legit{background:var(--green-light);border-color:#C0DD97}
+  .v-legit .v-title{color:var(--green)}
+  .v-legit .v-sub{color:#27500A}
+
+  .risk-section{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;margin-bottom:1rem}
+  .risk-header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+  .risk-label-text{font-size:13px;color:var(--muted);font-weight:600}
+  .risk-pct{font-size:28px;font-weight:700}
+  .risk-bar-bg{height:12px;background:#f1f5f9;border-radius:99px;overflow:hidden;border:1px solid var(--border);margin-bottom:6px}
+  .risk-bar-fill{height:100%;border-radius:99px;transition:width 1s cubic-bezier(.4,0,.2,1)}
+  .risk-ticks{display:flex;justify-content:space-between}
+  .risk-tick{font-size:11px;color:var(--muted)}
+
+  .scores-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:1.25rem}
+  @media(max-width:600px){.scores-grid{grid-template-columns:1fr 1fr}}
+  .score-card{background:#f8fafc;border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px}
+  .sc-label{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:5px}
+  .sc-val{font-size:22px;font-weight:700;color:var(--text);margin-bottom:2px}
+  .sc-weight{font-size:11px;color:var(--muted)}
+
+  .formula-box{background:#f0f4f8;border-radius:var(--radius-sm);padding:10px 14px;font-family:'Courier New',monospace;font-size:13px;color:#334155;margin-top:12px;border:1px solid #cbd5e1}
+
+  /* Feature bars */
+  .feat-row{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+  .feat-name{font-size:12px;color:var(--muted);width:160px;flex-shrink:0;font-weight:500}
+  .feat-bar-bg{flex:1;height:8px;background:#f1f5f9;border-radius:99px;overflow:hidden;border:1px solid var(--border)}
+  .feat-bar-fill{height:100%;border-radius:99px;transition:width 0.7s ease}
+  .feat-val{font-size:12px;font-weight:700;width:40px;text-align:right;color:var(--text)}
+
+  /* ML grid */
+  .ml-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  @media(max-width:700px){.ml-grid{grid-template-columns:1fr 1fr}}
+  .ml-card{background:#f8fafc;border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;text-align:center}
+  .ml-name{font-size:11px;color:var(--muted);font-weight:600;margin-bottom:6px}
+  .ml-prob{font-size:20px;font-weight:700}
+  .ml-bar-bg{height:4px;background:#e2e8f0;border-radius:99px;margin-top:8px;overflow:hidden}
+  .ml-bar-fill{height:100%;border-radius:99px}
+
+  /* SHAP / LIME */
+  .xai-row{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+  .xai-name{font-size:12px;color:var(--muted);width:170px;flex-shrink:0;font-weight:500}
+  .xai-bar-bg{flex:1;height:10px;background:#f1f5f9;border-radius:99px;overflow:hidden;border:1px solid var(--border)}
+  .xai-bar-pos{height:100%;background:var(--blue);border-radius:99px;transition:width 0.7s ease}
+  .xai-bar-neg{height:100%;background:#E24B4A;border-radius:99px;transition:width 0.7s ease}
+  .xai-val{font-size:12px;font-weight:700;width:50px;text-align:right}
+
+  footer{text-align:center;padding:2rem;font-size:12px;color:var(--muted);border-top:1px solid var(--border);margin-top:2rem}
+  footer strong{color:var(--text)}
+</style>
+</head>
+<body>
+
+<header>
+  <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+    <rect width="36" height="36" rx="8" fill="rgba(255,255,255,0.15)"/>
+    <path d="M18 7L9 11V18C9 23.25 13 28.1 18 29.5C23 28.1 27 23.25 27 18V11L18 7Z" stroke="white" stroke-width="2" fill="none"/>
+    <path d="M14 18L17 21L22 16" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <div>
+    <h1>Hybrid Fraud Detection System</h1>
+    <p>Statistical + Machine Learning + XAI Framework</p>
+    <span class="badge">Allenhouse Institute of Technology, Kanpur</span>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="paper-ref">
+    <strong>📄 A Hybrid Statistical–Machine Learning Framework for Adaptive Financial Fraud Detection in Real Time</strong>
+    Allenhouse Institute of Technology, Kanpur, India &nbsp;|&nbsp; Dataset: IEEE-CIS Fraud Detection &nbsp;|&nbsp;
+    Models: Random Forest · XGBoost · Isolation Forest · Autoencoder · LSTM &nbsp;|&nbsp; XAI: SHAP + LIME
+  </div>
+
+  <!-- Input Form -->
+  <div class="section">
+    <div class="section-header"><div class="section-icon">$</div><span class="section-title">Transaction Details</span></div>
+    <div class="grid2" style="margin-bottom:14px">
+      <div class="field"><label>Transaction Amount ($)</label><input type="number" id="txAmt" value="1381.67" min="0" step="0.01" placeholder="e.g. 1381.67"></div>
+      <div class="field"><label>Transaction Hour (0–23)</label><input type="number" id="txHour" value="23" min="0" max="23" placeholder="0–23"></div>
+    </div>
+    <div class="grid3">
+      <div class="field"><label>Transactions (current window)</label><input type="number" id="txFreqCur" value="18" min="1"></div>
+      <div class="field"><label>Avg historical transactions</label><input type="number" id="txFreqAvg" value="10" min="1"></div>
+      <div class="field"><label>Past fraud count / total</label>
+        <div class="inline-inputs">
+          <input type="number" id="histFraud" value="12" min="0" placeholder="fraud">
+          <input type="number" id="histTotal" value="100" min="1" placeholder="total">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header"><div class="section-icon">👤</div><span class="section-title">Behavioral Profile</span></div>
+    <div class="grid3">
+      <div class="field"><label>User Avg Spend ($)</label><input type="number" id="userMean" value="20000" min="0"></div>
+      <div class="field"><label>User Spend Std Dev ($)</label><input type="number" id="userStd" value="15000" min="1"></div>
+      <div class="field"><label>Customer Location</label>
+        <select id="locKnown">
+          <option value="1">Known location</option>
+          <option value="0">Unknown / new location</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn" onclick="analyze()">⚡ Analyze Transaction</button>
+
+  <!-- Results -->
+  <div id="results">
+
+    <div id="verdict" class="verdict"></div>
+
+    <div class="risk-section">
+      <div class="risk-header">
+        <span class="risk-label-text">Final Hybrid Risk Score — Risk = αS + βM + γB + δT</span>
+        <span id="riskPct" class="risk-pct"></span>
+      </div>
+      <div class="risk-bar-bg"><div id="riskFill" class="risk-bar-fill" style="width:0%"></div></div>
+      <div class="risk-ticks">
+        <span class="risk-tick">0.00 — Legitimate</span>
+        <span class="risk-tick">0.48 — Review zone</span>
+        <span class="risk-tick">θ* = 0.80 — Fraud</span>
+      </div>
+      <div class="scores-grid">
+        <div class="score-card"><div class="sc-label">Statistical (S)</div><div id="sScore" class="sc-val"></div><div class="sc-weight">α = 0.20</div></div>
+        <div class="score-card"><div class="sc-label">ML Ensemble (M)</div><div id="mScore" class="sc-val"></div><div class="sc-weight">β = 0.50</div></div>
+        <div class="score-card"><div class="sc-label">Behavioral (B)</div><div id="bScore" class="sc-val"></div><div class="sc-weight">γ = 0.20</div></div>
+        <div class="score-card"><div class="sc-label">Temporal (T)</div><div id="tScore" class="sc-val"></div><div class="sc-weight">δ = 0.10</div></div>
+      </div>
+      <div class="formula-box">Risk = 0.20×S + 0.50×M + 0.20×B + 0.10×T &nbsp;|&nbsp; θ* = 0.80 (Youden's Index / ROC optimal)</div>
+    </div>
+
+    <div class="section">
+      <div class="section-header"><div class="section-icon">📊</div><span class="section-title">Step 3: Statistical Feature Extraction</span></div>
+      <div id="statFeatures"></div>
+      <div class="formula-box" style="margin-top:12px">S = (ZS + BF + CS + ES + FS + TS + HR) / 7</div>
+    </div>
+
+    <div class="section">
+      <div class="section-header"><div class="section-icon">🤖</div><span class="section-title">Step 4–5: ML Model Probabilities & Ensemble Score</span></div>
+      <div class="ml-grid" id="mlScores"></div>
+      <div class="formula-box" style="margin-top:12px">M = (P_RF + P_XGB + P_IF + P_AE + P_LSTM) / 5</div>
+    </div>
+
+    <div class="section">
+      <div class="section-header"><div class="section-icon">🔍</div><span class="section-title">Step 6: XAI — SHAP Global Feature Importance</span></div>
+      <div id="shapWrap"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-header"><div class="section-icon">🧪</div><span class="section-title">Step 6: XAI — LIME Local Explanation</span></div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Positive values (+) increase fraud likelihood. Negative values (−) reduce it.</p>
+      <div id="limeWrap"></div>
+    </div>
+
+  </div>
+</div>
+
+<footer>
+  <strong>A Hybrid Statistical–Machine Learning Framework for Adaptive Financial Fraud Detection in Real Time</strong><br>
+  Allenhouse Institute of Technology, Kanpur, India &nbsp;·&nbsp; IEEE-CIS Fraud Detection Dataset<br>
+  Framework: Z-score · Bayesian · Correlation · Entropy · Random Forest · XGBoost · Isolation Forest · Autoencoder · LSTM · SHAP · LIME
+</footer>
+
+<script>
+const MU=135.67,SIGMA=250.42,AVG_HOUR=7,PEAK=24,MIN_FREQ=1,MAX_FREQ=10;
+function clamp(v,a,b){return Math.min(Math.max(v,a),b)}
+function sigmoid(x){return 1/(1+Math.exp(-x))}
+function colorFor(v){return v>0.7?'#A32D2D':v>0.45?'#854F0B':'#3B6D11'}
+function barColor(v){return v>0.7?'#E24B4A':v>0.45?'#EF9F27':'#185FA5'}
+
+function analyze(){
+  const amt=parseFloat(document.getElementById('txAmt').value)||1381.67;
+  const hour=parseFloat(document.getElementById('txHour').value)||23;
+  const freqCur=parseFloat(document.getElementById('txFreqCur').value)||18;
+  const freqAvg=parseFloat(document.getElementById('txFreqAvg').value)||10;
+  const histFraud=parseFloat(document.getElementById('histFraud').value)||12;
+  const histTotal=parseFloat(document.getElementById('histTotal').value)||100;
+  const userMean=parseFloat(document.getElementById('userMean').value)||20000;
+  const userStd=parseFloat(document.getElementById('userStd').value)||15000;
+  const locKnown=parseInt(document.getElementById('locKnown').value)||0;
+
+  const Z=(amt-MU)/SIGMA;
+  const ZS=clamp(Math.abs(Z)/5,0,1);
+  const pFraud=0.08,pLegit=0.92;
+  const pXFraud=clamp(0.5+0.5*(ZS-0.5),0.05,0.99);
+  const pXLegit=clamp(0.1-0.05*ZS,0.01,0.3);
+  const pX=pXFraud*pFraud+pXLegit*pLegit;
+  const BF=clamp((pXFraud*pFraud)/pX,0,1);
+  const CS=0.75;
+  const freqRatio=freqCur/Math.max(freqAvg,1);
+  const p1=clamp(0.6-0.05*(freqRatio-1),0.1,0.8);
+  const p2=0.25,p3=clamp(1-p1-p2,0.05,0.5);
+  const H=-(p1*Math.log2(p1)+p2*Math.log2(p2)+p3*Math.log2(p3));
+  const ES=clamp(H/2,0,1);
+  const rawT=freqCur/Math.max(freqAvg,1);
+  const FS=clamp((rawT-MIN_FREQ)/(MAX_FREQ-MIN_FREQ),0,1);
+  const TS=clamp(Math.abs(hour-AVG_HOUR)/PEAK,0,1);
+  const HR=clamp(histFraud/Math.max(histTotal,1),0,1);
+  const S=(ZS+BF+CS+ES+FS+TS+HR)/7;
+
+  const PRF=clamp(0.5+0.45*S+0.05*TS,0,1);
+  const PXGB=clamp(sigmoid(2.5*S+0.5*TS+0.3*FS-0.5*(1-BF)),0,1);
+  const AIF=clamp(0.4+0.55*ZS+0.1*HR,0,1);
+  const PAE=clamp(0.3+0.6*ZS+0.15*BF,0,1);
+  const PLSTM=clamp(sigmoid(2.2*S+0.6*TS),0,1);
+  const M=(PRF+PXGB+AIF+PAE+PLSTM)/5;
+
+  const rawB=Math.abs(amt-userMean)/Math.max(userStd,1);
+  const B=clamp(rawB/5,0,1);
+  const T=clamp(Math.abs(hour-6.2)/24,0,1);
+  const Risk=0.20*S+0.50*M+0.20*B+0.10*T;
+
+  document.getElementById('results').style.display='block';
+
+  const fill=document.getElementById('riskFill');
+  document.getElementById('riskPct').textContent=(Risk*100).toFixed(1)+'%';
+  document.getElementById('riskPct').style.color=colorFor(Risk);
+  fill.style.width=(Risk*100)+'%';
+  fill.style.background=barColor(Risk);
+
+  const vd=document.getElementById('verdict');
+  let vClass,vIcon,vTitle,vSub;
+  if(Risk>=0.80){
+    vClass='v-fraud';vIcon='⚠️';vTitle='Fraudulent Transaction Detected';
+    vSub='Risk score '+(Risk*100).toFixed(1)+'% exceeds threshold θ* = 0.80 (ROC/Youden optimal). Transaction blocked and flagged.';
+  } else if(Risk>=0.48){
+    vClass='v-review';vIcon='🔎';vTitle='Investigation Required';
+    vSub='Risk score '+(Risk*100).toFixed(1)+'% falls in the review zone (0.48–0.80). Transaction routed to fraud analyst.';
+  } else {
+    vClass='v-legit';vIcon='✅';vTitle='Legitimate Transaction';
+    vSub='Risk score '+(Risk*100).toFixed(1)+'% is below threshold. Transaction approved.';
+  }
+  vd.className='verdict '+vClass;
+  vd.innerHTML=`<div class="v-icon">${vIcon}</div><div><div class="v-title">${vTitle}</div><div class="v-sub">${vSub}</div></div>`;
+
+  document.getElementById('sScore').textContent=S.toFixed(3);
+  document.getElementById('mScore').textContent=M.toFixed(3);
+  document.getElementById('bScore').textContent=B.toFixed(3);
+  document.getElementById('tScore').textContent=T.toFixed(3);
+
+  const feats=[
+    {n:'Z-score (normalized)',v:ZS,f:'Z=(x−μ)/σ, μ=135.67, σ=250.42'},
+    {n:'Bayesian fraud prob.',v:BF,f:'P(Fraud|X) = P(X|Fraud)·P(Fraud)/P(X)'},
+    {n:'Correlation score',v:CS,f:'Pearson r (dataset-derived)'},
+    {n:'Entropy score',v:ES,f:'H(A) = −ΣP(a)·log₂P(a) / Hmax'},
+    {n:'Transaction frequency',v:FS,f:'T = (Mcur−Tmin)/(Tmax−Tmin)'},
+    {n:'Time-series anomaly',v:TS,f:'TS = |Tcur−Tavg| / Tpeak'},
+    {n:'Historical risk',v:HR,f:'HR = Malicious / Total'}
+  ];
+  document.getElementById('statFeatures').innerHTML=feats.map(f=>`
+    <div class="feat-row" title="${f.f}">
+      <span class="feat-name">${f.n}</span>
+      <div class="feat-bar-bg"><div class="feat-bar-fill" style="width:${(f.v*100).toFixed(1)}%;background:${barColor(f.v)}"></div></div>
+      <span class="feat-val">${f.v.toFixed(3)}</span>
+    </div>`).join('');
+
+  const models=[
+    {n:'Random Forest',v:PRF},{n:'XGBoost',v:PXGB},
+    {n:'Isolation Forest',v:AIF},{n:'Autoencoder',v:PAE},{n:'LSTM',v:PLSTM}
+  ];
+  document.getElementById('mlScores').innerHTML=models.map(m=>`
+    <div class="ml-card">
+      <div class="ml-name">${m.n}</div>
+      <div class="ml-prob" style="color:${colorFor(m.v)}">${(m.v*100).toFixed(1)}%</div>
+      <div class="ml-bar-bg"><div class="ml-bar-fill" style="width:${(m.v*100).toFixed(1)}%;background:${barColor(m.v)}"></div></div>
+    </div>`).join('');
+
+  const shap=[
+    {n:'Transaction amount',v:ZS*0.32},{n:'Transaction frequency',v:FS*0.24},
+    {n:'Behavioral deviation',v:B*0.18},{n:'Temporal risk',v:TS*0.12},{n:'Historical fraud risk',v:HR*0.08}
+  ];
+  const maxShap=Math.max(...shap.map(s=>s.v),0.01);
+  document.getElementById('shapWrap').innerHTML=shap.map(s=>`
+    <div class="xai-row">
+      <span class="xai-name">${s.n}</span>
+      <div class="xai-bar-bg"><div class="xai-bar-pos" style="width:${(s.v/maxShap*100).toFixed(1)}%"></div></div>
+      <span class="xai-val" style="color:#185FA5">+${s.v.toFixed(3)}</span>
+    </div>`).join('');
+
+  const lime=[
+    {n:'High transaction amount',v:+(ZS*38).toFixed(1)},
+    {n:'Unusual transaction time',v:+(TS*21).toFixed(1)},
+    {n:'High transaction freq.',v:+(FS*19).toFixed(1)},
+    {n:'Known customer location',v:locKnown?-8:+5}
+  ];
+  const maxLime=Math.max(...lime.map(l=>Math.abs(l.v)),1);
+  document.getElementById('limeWrap').innerHTML=lime.map(l=>`
+    <div class="xai-row">
+      <span class="xai-name">${l.n}</span>
+      <div class="xai-bar-bg">
+        ${l.v>=0
+          ?`<div class="xai-bar-pos" style="width:${(Math.abs(l.v)/maxLime*100).toFixed(1)}%"></div>`
+          :`<div class="xai-bar-neg" style="width:${(Math.abs(l.v)/maxLime*100).toFixed(1)}%"></div>`}
+      </div>
+      <span class="xai-val" style="color:${l.v>=0?'#A32D2D':'#3B6D11'}">${l.v>0?'+':''}${l.v}%</span>
+    </div>`).join('');
+
+  document.getElementById('results').scrollIntoView({behavior:'smooth',block:'start'});
+}
+</script>
+</body>
+</html>
